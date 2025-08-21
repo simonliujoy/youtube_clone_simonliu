@@ -1,0 +1,51 @@
+#trigger main brance
+trigger:
+- main
+
+stages:
+  - stage: Build
+    jobs:
+    - job: Build
+      pool:
+        vmImages: 'Ubuntu-latest' # please use Ubuntu 22.04 or later
+        name: 'ubuntuagentpool'   # configure self hosted agent pool
+        demands:
+         - Agent.Name -equals ubuntuagent # please add "npm" as capability in DevOps->AgentPool->agent capability
+      steps:
+      - task: Npm@1
+        inputs:
+         command: 'install'
+      - task: Npm@1
+        inputs:
+         command: 'custom'
+         customCommand: 'run build'      
+      - task: PublishBuildArtifacts@1
+        inputs:
+          PathtoPublish: 'build'
+          ArtifactName: 'drop'
+          publishLocation: 'Container'
+
+
+  - stage: Deploy
+    jobs:
+    - job: Deploy
+      pool: 
+        vmImages: 'Ubuntu-latest'
+        name: 'ubuntuagentpool'
+        demands:
+         - Agent.Name -equals ubuntuagent
+      steps:
+      - task: DownloadBuildArtifacts@1
+        inputs:
+          buildType: 'current'
+          downloadType: 'single'
+          artifactName: 'drop'
+          downloadPath: '$(System.ArtifactsDirectory)'
+      - task: AzureRmWebAppDeployment@4
+        inputs:
+          ConnectionType: 'AzureRM'
+          azureSubscription: 'Visual Studio Enterprise Subscription (00820790-96b1-49aa-a34f-8ccc1146f592)'
+          appType: 'webAppLinux'
+          WebAppName: 'day4devopappforlearn'
+          packageForLinux: '$(System.ArtifactsDirectory)/drop'
+          RuntimeStack: 'STATICSITE|1.0'

@@ -1,0 +1,37 @@
+trigger:
+- main
+
+stages:
+  - stage: Build
+    jobs:
+    - job: Build
+      pool:
+        vmImages: 'Ubuntu-latest'
+        name: 'ubuntuagentpool'
+        demands:
+         - Agent.Name -equals ubuntuagent
+      steps:
+
+          # Install Node.js 24.x
+      - task: UseNode@1
+        inputs:
+          version: '24.x'
+          checkLatest: true
+          # Optional: Verify the node version
+      - script: |
+          node -v
+          npm -v
+      - task: Npm@1
+        inputs:
+         command: 'custom'
+         customCommand: 'install -D tailwindcss postcss autoprefixer'
+      - task: Npm@1
+        inputs:
+         command: 'custom'
+         customCommand: 'run build'  
+      - task: Npm@1
+        inputs:
+          command: 'publish'
+          workingDir: './dist'
+          publishRegistry: 'useFeed'
+          publishFeed: 'dde1f61e-beff-4a3e-a4b5-ac4f61f55247/1c713a26-47b1-49b1-86da-9dc430c69ca0'
